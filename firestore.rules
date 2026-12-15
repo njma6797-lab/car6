@@ -1,0 +1,287 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.username is string && data.username.size() <= 40 &&
+             data.about is string && data.about.size() <= 200 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 30 &&
+             data.locale in ['ar', 'en'] &&
+             data.themeMode in ['LIGHT', 'DARK', 'AUTO'] &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('recoveryEmail' in data) || (data.recoveryEmail is string && data.recoveryEmail.size() <= 120)) &&
+             (!('twoFactorEnabled' in data) || data.twoFactorEnabled is bool) &&
+             (!('passkeysEnabled' in data) || data.passkeysEnabled is bool) &&
+             (!('readReceipts' in data) || data.readReceipts is bool) &&
+             (!('silenceUnknownCallers' in data) || data.silenceUnknownCallers is bool) &&
+             (!('protectCallIp' in data) || data.protectCallIp is bool) &&
+             (!('appLockEnabled' in data) || data.appLockEnabled is bool) &&
+             (!('dataSaverCalls' in data) || data.dataSaverCalls is bool);
+    }
+
+    function isValidChatThread(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.chatType in ['DIRECT', 'GROUP', 'COMMUNITY', 'CHANNEL', 'BROADCAST'] &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+             data.lastMessageTimeLabel is string && data.lastMessageTimeLabel.size() <= 40 &&
+             data.unreadCount is int && data.unreadCount >= 0 && data.unreadCount <= 99999 &&
+             data.pinned is bool &&
+             data.archived is bool &&
+             data.muted is bool &&
+             data.locked is bool &&
+             data.favorite is bool &&
+             data.disappearingTimer in ['OFF', '24H', '7D', '90D'] &&
+             data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 1024 &&
+             data.online is bool &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 200)) &&
+             (!('avatarColorHex' in data) || data.avatarColorHex is int) &&
+             (!('e2eeSafetyCode' in data) || (data.e2eeSafetyCode is string && data.e2eeSafetyCode.size() <= 120)) &&
+             (!('typingState' in data) || (data.typingState is string && data.typingState.size() <= 60)) &&
+             (!('inviteLink' in data) || (data.inviteLink is string && data.inviteLink.size() <= 200)) &&
+             (!('communityName' in data) || (data.communityName is string && data.communityName.size() <= 100));
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.chatId is string && data.chatId.size() >= 1 && data.chatId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.fromMe is bool &&
+             data.msgType in ['TEXT', 'VOICE', 'IMAGE', 'VIDEO', 'DOCUMENT', 'LOCATION', 'CONTACT', 'POLL', 'EVENT', 'STICKER', 'GIF'] &&
+             data.body is string && data.body.size() <= 4000 &&
+             data.readStatus in ['SENT', 'DELIVERED', 'READ'] &&
+             data.starred is bool &&
+             data.pinned is bool &&
+             data.forwarded is bool &&
+             data.viewOnce is bool &&
+             data.viewOnceOpened is bool &&
+             data.edited is bool &&
+             data.deletedForEveryone is bool &&
+             (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 128)) &&
+             (!('replyPreview' in data) || (data.replyPreview is string && data.replyPreview.size() <= 200)) &&
+             (!('reactionEmoji' in data) || (data.reactionEmoji is string && data.reactionEmoji.size() <= 20)) &&
+             (!('voiceDurationSec' in data) || (data.voiceDurationSec is int && data.voiceDurationSec >= 0 && data.voiceDurationSec <= 3600)) &&
+             (!('voiceTranscript' in data) || (data.voiceTranscript is string && data.voiceTranscript.size() <= 2000)) &&
+             (!('pollQuestion' in data) || (data.pollQuestion is string && data.pollQuestion.size() <= 300)) &&
+             (!('pollOptions' in data) || (data.pollOptions is list && data.pollOptions.size() <= 12 && (data.pollOptions.size() == 0 || data.pollOptions[0] is string))) &&
+             (!('pollVotes' in data) || (data.pollVotes is list && data.pollVotes.size() <= 12 && (data.pollVotes.size() == 0 || data.pollVotes[0] is int))) &&
+             (!('eventTitle' in data) || (data.eventTitle is string && data.eventTitle.size() <= 200)) &&
+             (!('eventTime' in data) || (data.eventTime is string && data.eventTime.size() <= 100));
+    }
+
+    function isValidStatusItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.ownStatus is bool &&
+             data.mediaType in ['TEXT', 'IMAGE', 'VIDEO', 'VOICE'] &&
+             data.textContent is string && data.textContent.size() <= 500 &&
+             data.privacyMode in ['CONTACTS', 'EXCEPT', 'ONLY'] &&
+             data.viewCount is int && data.viewCount >= 0 && data.viewCount <= 100000 &&
+             data.muted is bool &&
+             (!('bgColorHex' in data) || data.bgColorHex is int) &&
+             (!('myReaction' in data) || (data.myReaction is string && data.myReaction.size() <= 20)) &&
+             (!('viewerNames' in data) || (data.viewerNames is list && data.viewerNames.size() <= 50 && (data.viewerNames.size() == 0 || data.viewerNames[0] is string)));
+    }
+
+    function isValidCallRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 100 &&
+             data.callKind in ['VOICE', 'VIDEO', 'GROUP_VOICE', 'GROUP_VIDEO', 'CALL_LINK'] &&
+             data.direction in ['INCOMING', 'OUTGOING', 'MISSED'] &&
+             data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 86400 &&
+             data.participantCount is int && data.participantCount >= 1 && data.participantCount <= 32 &&
+             data.ipProtected is bool &&
+             data.dataSaver is bool &&
+             (!('callLinkUrl' in data) || (data.callLinkUrl is string && data.callLinkUrl.size() <= 300)) &&
+             (!('timeLabel' in data) || (data.timeLabel is string && data.timeLabel.size() <= 40));
+    }
+
+    function isValidLinkedDevice(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 100 &&
+             data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40 &&
+             data.browserOrOs is string && data.browserOrOs.size() >= 1 && data.browserOrOs.size() <= 80 &&
+             data.lastActiveLabel is string && data.lastActiveLabel.size() >= 1 && data.lastActiveLabel.size() <= 60 &&
+             data.active is bool &&
+             (!('pairingCode' in data) || (data.pairingCode is string && data.pairingCode.size() <= 64));
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'username', 'about', 'phoneNumber', 'locale', 'themeMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'username', 'about', 'phoneNumber', 'photoUrl', 'recoveryEmail', 'locale', 'themeMode', 'twoFactorEnabled', 'passkeysEnabled', 'readReceipts', 'silenceUnknownCallers', 'protectCallIp', 'appLockEnabled', 'dataSaverCalls', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'username', 'about', 'phoneNumber', 'photoUrl', 'recoveryEmail', 'locale', 'themeMode', 'twoFactorEnabled', 'passkeysEnabled', 'readReceipts', 'silenceUnknownCallers', 'protectCallIp', 'appLockEnabled', 'dataSaverCalls', 'updatedAt']);
+
+      allow delete: if isOwner(userId);
+
+      match /chats/{chatId} {
+        allow get: if isOwner(userId) && isValidId(chatId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(chatId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'chatType', 'lastMessagePreview', 'lastMessageTimeLabel', 'unreadCount', 'pinned', 'archived', 'muted', 'locked', 'favorite', 'disappearingTimer', 'memberCount', 'online', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'subtitle', 'chatType', 'lastMessagePreview', 'lastMessageTimeLabel', 'unreadCount', 'pinned', 'archived', 'muted', 'locked', 'favorite', 'disappearingTimer', 'memberCount', 'online', 'avatarColorHex', 'e2eeSafetyCode', 'typingState', 'inviteLink', 'communityName', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidChatThread(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(chatId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidChatThread(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'lastMessagePreview', 'lastMessageTimeLabel', 'unreadCount', 'pinned', 'archived', 'muted', 'locked', 'favorite', 'disappearingTimer', 'memberCount', 'online', 'typingState', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(chatId);
+
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(chatId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(chatId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(chatId) &&
+                           isValidId(messageId) &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().chatId == chatId &&
+                           incoming().keys().hasAll(['userId', 'chatId', 'senderName', 'fromMe', 'msgType', 'body', 'readStatus', 'starred', 'pinned', 'forwarded', 'viewOnce', 'viewOnceOpened', 'edited', 'deletedForEveryone', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'chatId', 'senderName', 'fromMe', 'msgType', 'body', 'readStatus', 'starred', 'pinned', 'forwarded', 'viewOnce', 'viewOnceOpened', 'edited', 'deletedForEveryone', 'replyToId', 'replyPreview', 'reactionEmoji', 'voiceDurationSec', 'voiceTranscript', 'pollQuestion', 'pollOptions', 'pollVotes', 'eventTitle', 'eventTime', 'createdAt', 'updatedAt']) &&
+                           isValidTimestamp(incoming().createdAt) &&
+                           isValidTimestamp(incoming().updatedAt) &&
+                           isValidChatMessage(incoming());
+
+          allow update: if isOwner(userId) &&
+                           isValidId(chatId) &&
+                           isValidId(messageId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().chatId == existing().chatId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidTimestamp(incoming().updatedAt) &&
+                           isValidChatMessage(incoming()) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['body', 'readStatus', 'starred', 'pinned', 'viewOnceOpened', 'edited', 'deletedForEveryone', 'reactionEmoji', 'pollVotes', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(chatId) && isValidId(messageId);
+        }
+      }
+
+      match /statuses/{statusId} {
+        allow get: if isOwner(userId) && isValidId(statusId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(statusId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'authorName', 'ownStatus', 'mediaType', 'textContent', 'privacyMode', 'viewCount', 'muted', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'authorName', 'ownStatus', 'mediaType', 'textContent', 'privacyMode', 'viewCount', 'muted', 'bgColorHex', 'myReaction', 'viewerNames', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidStatusItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(statusId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidStatusItem(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['privacyMode', 'viewCount', 'muted', 'myReaction', 'viewerNames', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(statusId);
+      }
+
+      match /calls/{callId} {
+        allow get: if isOwner(userId) && isValidId(callId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(callId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'peerName', 'callKind', 'direction', 'durationSec', 'participantCount', 'ipProtected', 'dataSaver', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'peerName', 'callKind', 'direction', 'durationSec', 'participantCount', 'ipProtected', 'dataSaver', 'callLinkUrl', 'timeLabel', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidCallRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(callId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidCallRecord(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['durationSec', 'participantCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(callId);
+      }
+
+      match /linked_devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'deviceName', 'platform', 'browserOrOs', 'lastActiveLabel', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'deviceName', 'platform', 'browserOrOs', 'lastActiveLabel', 'active', 'pairingCode', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidLinkedDevice(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidLinkedDevice(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['lastActiveLabel', 'active', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+    }
+  }
+}

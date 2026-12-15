@@ -1,0 +1,178 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Callix user profile and synced preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "about": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "recoveryEmail": { "type": "string" },
+        "locale": { "type": "string", "enum": ["ar", "en"] },
+        "themeMode": { "type": "string", "enum": ["LIGHT", "DARK", "AUTO"] },
+        "twoFactorEnabled": { "type": "boolean" },
+        "passkeysEnabled": { "type": "boolean" },
+        "readReceipts": { "type": "boolean" },
+        "silenceUnknownCallers": { "type": "boolean" },
+        "protectCallIp": { "type": "boolean" },
+        "appLockEnabled": { "type": "boolean" },
+        "dataSaverCalls": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "username", "about", "phoneNumber", "locale", "themeMode", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Synced conversation, group, community, channel, or broadcast thread",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "chatType": { "type": "string", "enum": ["DIRECT", "GROUP", "COMMUNITY", "CHANNEL", "BROADCAST"] },
+        "lastMessagePreview": { "type": "string" },
+        "lastMessageTimeLabel": { "type": "string" },
+        "unreadCount": { "type": "integer" },
+        "pinned": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "muted": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "favorite": { "type": "boolean" },
+        "disappearingTimer": { "type": "string", "enum": ["OFF", "24H", "7D", "90D"] },
+        "memberCount": { "type": "integer" },
+        "online": { "type": "boolean" },
+        "avatarColorHex": { "type": "integer" },
+        "e2eeSafetyCode": { "type": "string" },
+        "typingState": { "type": "string" },
+        "inviteLink": { "type": "string" },
+        "communityName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "chatType", "lastMessagePreview", "lastMessageTimeLabel", "unreadCount", "pinned", "archived", "muted", "locked", "favorite", "disappearingTimer", "memberCount", "online", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a Callix chat thread",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "chatId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "fromMe": { "type": "boolean" },
+        "msgType": { "type": "string", "enum": ["TEXT", "VOICE", "IMAGE", "VIDEO", "DOCUMENT", "LOCATION", "CONTACT", "POLL", "EVENT", "STICKER", "GIF"] },
+        "body": { "type": "string" },
+        "readStatus": { "type": "string", "enum": ["SENT", "DELIVERED", "READ"] },
+        "starred": { "type": "boolean" },
+        "pinned": { "type": "boolean" },
+        "forwarded": { "type": "boolean" },
+        "viewOnce": { "type": "boolean" },
+        "viewOnceOpened": { "type": "boolean" },
+        "edited": { "type": "boolean" },
+        "deletedForEveryone": { "type": "boolean" },
+        "replyToId": { "type": "string" },
+        "replyPreview": { "type": "string" },
+        "reactionEmoji": { "type": "string" },
+        "voiceDurationSec": { "type": "integer" },
+        "voiceTranscript": { "type": "string" },
+        "pollQuestion": { "type": "string" },
+        "pollOptions": { "type": "array" },
+        "pollVotes": { "type": "array" },
+        "eventTitle": { "type": "string" },
+        "eventTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "chatId", "senderName", "fromMe", "msgType", "body", "readStatus", "starred", "pinned", "forwarded", "viewOnce", "viewOnceOpened", "edited", "deletedForEveryone", "createdAt", "updatedAt"]
+    },
+    "StatusItem": {
+      "title": "StatusItem",
+      "description": "24-hour status update item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "ownStatus": { "type": "boolean" },
+        "mediaType": { "type": "string", "enum": ["TEXT", "IMAGE", "VIDEO", "VOICE"] },
+        "textContent": { "type": "string" },
+        "privacyMode": { "type": "string", "enum": ["CONTACTS", "EXCEPT", "ONLY"] },
+        "viewCount": { "type": "integer" },
+        "muted": { "type": "boolean" },
+        "bgColorHex": { "type": "integer" },
+        "myReaction": { "type": "string" },
+        "viewerNames": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "ownStatus", "mediaType", "textContent", "privacyMode", "viewCount", "muted", "createdAt", "updatedAt"]
+    },
+    "CallRecord": {
+      "title": "CallRecord",
+      "description": "Voice, video, group call, or call link history record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "peerName": { "type": "string" },
+        "callKind": { "type": "string", "enum": ["VOICE", "VIDEO", "GROUP_VOICE", "GROUP_VIDEO", "CALL_LINK"] },
+        "direction": { "type": "string", "enum": ["INCOMING", "OUTGOING", "MISSED"] },
+        "durationSec": { "type": "integer" },
+        "participantCount": { "type": "integer" },
+        "ipProtected": { "type": "boolean" },
+        "dataSaver": { "type": "boolean" },
+        "callLinkUrl": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "peerName", "callKind", "direction", "durationSec", "participantCount", "ipProtected", "dataSaver", "createdAt", "updatedAt"]
+    },
+    "LinkedDevice": {
+      "title": "LinkedDevice",
+      "description": "Linked companion device (Web/Desktop) up to 4 per account",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "platform": { "type": "string" },
+        "browserOrOs": { "type": "string" },
+        "lastActiveLabel": { "type": "string" },
+        "active": { "type": "boolean" },
+        "pairingCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceName", "platform", "browserOrOs", "lastActiveLabel", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-scoped Callix user profile and settings"
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Owner-scoped chat threads, groups, communities, channels, and broadcast lists"
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside an owner-scoped chat thread"
+    },
+    "/users/{userId}/statuses/{statusId}": {
+      "schema": { "$ref": "#/entities/StatusItem" },
+      "description": "Owner-scoped 24-hour status updates"
+    },
+    "/users/{userId}/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallRecord" },
+      "description": "Owner-scoped call log and call links"
+    },
+    "/users/{userId}/linked_devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/LinkedDevice" },
+      "description": "Owner-scoped linked companion devices (max 4)"
+    }
+  }
+}

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Callix — Call. Video. Protect.</title>
+  <meta property="og:title" content="Callix — Call. Video. Protect." />
+  <meta property="og:description" content="تطبيق مراسلة ومكالمات مشفرة ومزامنة فورية مع الأندرويد" />
+  <meta property="og:image" content="./assets/og-image.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon-180.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <!-- Firebase Compat SDKs for zero-build GitHub Pages hosting -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div class="splash-screen">
+    <img src="./assets/icon-192.png" alt="Callix" class="splash-logo" />
+    <h2 style="font-weight:800">Callix</h2>
+    <span style="color:var(--secondary);font-size:13px">Call. Video. Protect.</span>
+  </div>
+
+  <!-- Auth / QR Pairing Screen -->
+  <div id="auth-overlay" class="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img id="brand-logo-img" src="./assets/logo-dark.svg" alt="Callix" style="width:200px" />
+        <h2 id="brand-title-auth" style="font-size:26px">Callix</h2>
+        <p style="color:var(--muted);line-height:1.7">
+          اربط حسابك من تطبيق الأندرويد عبر مسح رمز QR أو سجّل الدخول مباشرة بحساب Google أو البريد لمزامنة كل محادثاتك ومكالماتك لحظياً.
+        </p>
+        <button id="btn-google-login" class="btn btn-primary">🔐 المتابعة بحساب Google</button>
+        <div style="display:flex;gap:8px">
+          <input id="auth-email" class="input" type="email" placeholder="البريد الإلكتروني" />
+          <input id="auth-pass" class="input" type="password" placeholder="كلمة المرور" />
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="btn-email-login" class="btn btn-secondary" style="flex:1">دخول بالبريد</button>
+          <button id="btn-demo-login" class="btn btn-secondary" style="flex:1">معاينة فورية (Demo)</button>
+        </div>
+        <div id="auth-error" style="color:var(--danger);font-size:13px"></div>
+      </div>
+
+      <div class="qr-box">
+        <strong>ربط سريع من الموبايل (QR Code)</strong>
+        <svg width="170" height="170" viewBox="0 0 21 21" aria-label="Callix Pairing QR">
+          <rect width="21" height="21" fill="#fff"/>
+          <path d="M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3z M13 1h7v7h-7zM14 2v5h5V2zM15 3h3v3h-3z M1 13h7v7H1zM2 14v5h5v-5zM3 15h3v3H3z M10 2h1v3h-1zM9 7h3v2H9zM11 10h4v2h-4zM15 13h3v3h-3zM10 15h3v4h-3zM17 17h3v3h-3z" fill="#0B1120"/>
+        </svg>
+        <span style="font-size:12px;color:#5B677D;text-align:center">افتح Callix على أندرويد ← الإعدادات ← الأجهزة المرتبطة ← امسح الرمز</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Column Desktop Shell -->
+  <div class="app-shell">
+    <aside class="icon-rail">
+      <img src="./assets/icon-192.png" alt="Callix" style="width:38px;height:38px;border-radius:12px;margin-bottom:8px" />
+      <button class="rail-btn active" data-tab="chats" title="المحادثات">💬</button>
+      <button class="rail-btn" data-tab="updates" title="الحالة والمجتمعات">✨</button>
+      <button class="rail-btn" data-tab="calls" title="المكالمات">📞</button>
+      <button class="rail-btn" data-tab="settings" title="الإعدادات" style="margin-top:auto">⚙️</button>
+    </aside>
+
+    <section class="list-pane">
+      <div class="glass-header">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong style="font-size:18px">Callix Web</strong>
+          <span style="font-size:11.5px;color:var(--emerald)">🔒 E2EE Sync</span>
+        </div>
+        <input id="search-input" class="input" placeholder="ابحث (Ctrl+K)..." />
+        <div class="filter-pills">
+          <button class="pill active" data-filter="ALL">الكل</button>
+          <button class="pill" data-filter="UNREAD">غير المقروءة</button>
+          <button class="pill" data-filter="FAVORITES">المفضلة</button>
+          <button class="pill" data-filter="GROUPS">المجموعات</button>
+        </div>
+      </div>
+      <div id="list-items" class="scroll-list"></div>
+    </section>
+
+    <main id="chat-pane" class="chat-pane mobile-hidden">
+      <header class="glass-header" style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button id="btn-mobile-back" class="btn btn-secondary" style="padding:6px 10px">←</button>
+          <div>
+            <strong id="active-chat-title">سارة المنصور</strong>
+            <div id="active-chat-sub" style="font-size:12px;color:var(--muted)">متصل الآن • تشفير طرف لطرف 🔒</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="btn-call-voice" class="btn btn-secondary">📞</button>
+          <button id="btn-call-video" class="btn btn-primary">🎥</button>
+        </div>
+      </header>
+
+      <div id="messages-area" class="messages-area"></div>
+
+      <footer class="composer">
+        <button id="btn-voice" class="btn btn-secondary" title="تسجيل رسالة صوتية">🎙</button>
+        <input id="msg-input" class="input" placeholder="اكتب رسالة مشفرة (*عريض* _مائل_)..." />
+        <button id="btn-send" class="btn btn-primary">إرسال</button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Notification Pre-Prompt Modal -->
+  <div id="notif-prompt-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>🔔 تفعيل الإشعارات الفورية</h3>
+      <p style="color:var(--muted)">فعّل إشعارات Callix لتصلك الرسائل والمكالمات الواردة مع إمكانية الرد السريع مباشرة.</p>
+      <div style="display:flex;gap:10px">
+        <button id="btn-allow-notif" class="btn btn-primary" style="flex:1">تفعيل الإشعارات</button>
+        <button id="btn-skip-notif" class="btn btn-secondary">لاحقاً</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About & 10 Brand Names Modal -->
+  <div id="about-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>عن Callix Web & أسماء مقترحة</h3>
+      <ul id="about-names-list" style="padding-inline-start:18px;font-size:13px;line-height:1.7;max-height:260px;overflow-y:auto"></ul>
+      <button id="btn-close-about" class="btn btn-primary">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- Active / Incoming WebRTC Call Overlay -->
+  <div id="call-overlay" class="modal-backdrop hidden" style="background:linear-gradient(180deg,#060B18,#0E1D3A)">
+    <div class="modal-card" style="text-align:center;align-items:center">
+      <span style="color:var(--emerald);font-size:12px">🛡️ حماية عنوان IP وتشفير طرف لطرف مفعلة</span>
+      <h2 id="call-peer-name">سارة المنصور</h2>
+      <p id="call-status-text" style="color:var(--secondary)"></p>
+      <div id="incoming-actions" class="hidden" style="display:flex;gap:14px;margin-top:12px">
+        <button id="btn-accept-call" class="btn btn-primary">📞 رد</button>
+        <button id="btn-decline-call" class="btn btn-danger">✖ رفض</button>
+      </div>
+      <div id="active-actions" style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px">
+        <button id="btn-call-mute" class="btn btn-secondary">🔇 كتم</button>
+        <button id="btn-call-cam" class="btn btn-secondary">📷 كاميرا</button>
+        <button id="btn-call-share" class="btn btn-secondary">🖥 مشاركة الشاشة</button>
+        <button id="btn-call-add" class="btn btn-secondary">➕ إضافة (+32)</button>
+        <button id="btn-call-pip" class="btn btn-secondary">🗗 تصغير PiP</button>
+        <button id="btn-end-call" class="btn btn-danger">إنهاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating PiP Call Window -->
+  <div id="call-pip" class="pip-window hidden">
+    <span>📞</span>
+    <strong id="pip-label">مكالمة نشطة</strong>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

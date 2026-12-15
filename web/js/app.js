@@ -17,6 +17,7 @@ const state = {
   dir: "rtl",
   activeChatId: "chat_sara",
   replyTo: null,
+  unsubMessages: null,
   chats: [
     { id: "chat_sara", title: "سارة المنصور", type: "DIRECT", preview: "ممتاز! جرب الرسالة الصوتية والتفريغ النصي", time: "10:42", unread: 2, pinned: true, favorite: true, online: true, color: "#0A84FF", timer: "24H" },
     { id: "chat_dev_team", title: "فريق تطوير Callix Core", type: "GROUP", preview: "@أحمد: تم تفعيل WebRTC و GitHub Pages", time: "10:15", unread: 5, pinned: true, favorite: true, online: true, color: "#7C3AED", timer: "7D" },
@@ -94,9 +95,9 @@ function attachFirestoreSync(uid) {
         return {
           id: d.id,
           title: data.title,
-          type: data.chatType,
-          preview: data.lastMessagePreview,
-          time: data.lastMessageTimeLabel,
+          type: data.chatType || "DIRECT",
+          preview: data.lastMessagePreview || "",
+          time: data.lastMessageTimeLabel || "",
           unread: data.unreadCount || 0,
           pinned: !!data.pinned,
           favorite: !!data.favorite,
@@ -105,10 +106,46 @@ function attachFirestoreSync(uid) {
           timer: data.disappearingTimer || "OFF"
         };
       });
+      attachMessagesSync(uid, state.activeChatId);
       renderAll();
     });
   } catch (e) {
     console.warn("Firestore sync listener skipped:", e.message);
+  }
+}
+
+function attachMessagesSync(uid, chatId) {
+  if (!authCtrl.firebaseReady || !authCtrl.db || !uid || !chatId) return;
+  if (state.unsubMessages) state.unsubMessages();
+  try {
+    state.unsubMessages = authCtrl.db
+      .collection("users").doc(uid)
+      .collection("chats").doc(chatId)
+      .collection("messages")
+      .orderBy("createdAt", "asc")
+      .onSnapshot((snap) => {
+        if (snap.empty) return;
+        state.messages[chatId] = snap.docs.map((d) => {
+          const m = d.data();
+          return {
+            id: d.id,
+            sender: m.senderName || "",
+            fromMe: !!m.fromMe,
+            type: m.msgType || "TEXT",
+            body: m.body || "",
+            duration: m.voiceDurationSec || 0,
+            transcript: m.voiceTranscript || "",
+            question: m.pollQuestion || "",
+            options: m.pollOptions || [],
+            votes: m.pollVotes || [],
+            status: m.readStatus || "READ",
+            reaction: m.reactionEmoji || ""
+          };
+        });
+        renderChatPane();
+      });
+  } catch (e) {
+    console.warn("Messages sync listener skipped:", e.message);
   }
 }
 
@@ -152,6 +189,9 @@ function renderListPane() {
       card.onclick = () => {
         state.activeChatId = chat.id;
         chat.unread = 0;
+        if (authCtrl.firebaseReady && state.user && !state.user.isDemo) {
+          attachMessagesSync(state.user.uid, chat.id);
+        }
         el("chat-pane").classList.remove("mobile-hidden");
         renderAll();
       };
@@ -257,6 +297,43 @@ function renderChatPane() {
   msgsEl.scrollTop = msgsEl.scrollHeight;
 }
 
+async function persistMessageToCloud(chatId, msgPayload, previewText) {
+  if (!authCtrl.firebaseReady || !authCtrl.db || !state.user || state.user.isDemo) return;
+  try {
+    const uid = state.user.uid;
+    const serverTs = window.firebase.firestore.FieldValue.serverTimestamp();
+    const chatRef = authCtrl.db.collection("users").doc(uid).collection("chats").doc(chatId);
+    const msgId = `msg_${Date.now()}`;
+    await chatRef.collection("messages").doc(msgId).set({
+      userId: uid,
+      chatId,
+      senderName: state.user.displayName || "أنت",
+      fromMe: true,
+      msgType: msgPayload.type,
+      body: msgPayload.body,
+      readStatus: "SENT",
+      starred: false,
+      pinned: false,
+      forwarded: false,
+      viewOnce: false,
+      viewOnceOpened: false,
+      edited: false,
+      deletedForEveryone: false,
+      voiceDurationSec: msgPayload.duration || 0,
+      voiceTranscript: msgPayload.transcript || "",
+      createdAt: serverTs,
+      updatedAt: serverTs
+    });
+    await chatRef.update({
+      lastMessagePreview: previewText.slice(0, 300),
+      lastMessageTimeLabel: "الآن",
+      updatedAt: serverTs
+    });
+  } catch (e) {
+    console.warn("Cloud message persist skipped:", e.message);
+  }
+}
+
 function sendCurrentMessage() {
   const input = el("msg-input");
   const text = input.value.trim();
@@ -264,10 +341,12 @@ function sendCurrentMessage() {
   input.value = "";
   const chat = state.chats.find((c) => c.id === state.activeChatId);
   if (!chat) return;
+  const msg = { id: `m_${Date.now()}`, sender: "أنت", fromMe: true, type: "TEXT", body: text, status: "READ" };
   state.messages[chat.id] = state.messages[chat.id] || [];
-  state.messages[chat.id].push({ id: `m_${Date.now()}`, sender: "أنت", fromMe: true, type: "TEXT", body: text, status: "READ" });
+  state.messages[chat.id].push(msg);
   chat.preview = text;
   chat.time = "الآن";
+  persistMessageToCloud(chat.id, msg, text);
   notifCtrl.playTone("send");
   renderAll();
 }
@@ -357,11 +436,14 @@ function bindEvents() {
       el("msg-input").placeholder = "اكتب رسالة مشفرة (*عريض* _مائل_)...";
       const note = voiceCtrl.stopAndBuildVoiceNote();
       const chat = state.chats.find((c) => c.id === state.activeChatId);
-      state.messages[chat.id].push({
+      const voiceMsg = {
         id: `v_${Date.now()}`, sender: "أنت", fromMe: true, type: "VOICE",
         body: `رسالة صوتية (0:${String(note.durationSec).padStart(2, "0")})`,
         duration: note.durationSec, transcript: note.transcript, audioUrl: note.audioUrl
-      });
+      };
+      state.messages[chat.id] = state.messages[chat.id] || [];
+      state.messages[chat.id].push(voiceMsg);
+      persistMessageToCloud(chat.id, voiceMsg, "🎙 رسالة صوتية");
       notifCtrl.playTone("send");
       renderAll();
     }

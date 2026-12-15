@@ -10,9 +10,9 @@
    - أو من تبويب **Actions** > **Artifacts** > `callix-debug-apk`.
 4. إذا رفعت الكود بدون `app/google-services.json` فسيعمل البناء والتطبيق محلياً بدون أي أخطاء أو تعطل.
 
-## 2. رفع نسخة الويب على GitHub Pages
+## 2. رفع نسخة الويب على GitHub Pages تلقائياً
 1. ادخل إلى إعدادات المستودع على GitHub: **Settings > Pages**.
-2. اختر **Deploy from a branch** وحدد المجلد `/web` (أو انسخ محتويات `/web` إلى فرع `gh-pages`).
+2. تحت **Build and deployment > Source** اختر **GitHub Actions** (تم تجهيز `.github/workflows/deploy-pages.yml` لنشر مجلد `/web` تلقائياً عند كل رفع).
 3. عدّل ملف `web/js/config.js` وأضف `apiKey` و `appId` و `vapidKey` الخاصة بتطبيق الويب من Firebase Console.
 
 ## 3. تفعيل Google Sign-In و FCM في Firebase Console

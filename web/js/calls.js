@@ -97,9 +97,11 @@ export class CallixCallsController {
       if (navigator.mediaDevices?.getUserMedia) {
         this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
       }
+      const iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+      const hasTurn = iceServers.some((s) => String(s.urls).startsWith("turn:"));
       this.pc = new RTCPeerConnection({
-        iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
-        iceTransportPolicy: this.state.ipProtected ? "relay" : "all"
+        iceServers,
+        iceTransportPolicy: this.state.ipProtected && hasTurn ? "relay" : "all"
       });
       if (this.localStream) {
         this.localStream.getTracks().forEach((track) => this.pc.addTrack(track, this.localStream));
